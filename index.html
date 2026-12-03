@@ -1,0 +1,546 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Smart Refrigerator Dashboard & Door Simulation</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- FontAwesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Google Font Inter -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+        }
+
+        /* 3D Refrigerator Door Perspective Styles */
+        .fridge-container {
+            perspective: 1200px;
+        }
+
+        .door-panel {
+            transform-style: preserve-3d;
+            transform-origin: left center;
+            transition: transform 0.8s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        .door-open {
+            transform: rotateY(-110deg);
+        }
+
+        /* Interior Glow Effects */
+        .chiller-light-on {
+            box-shadow: inset 0 0 40px rgba(255, 255, 240, 0.6), 0 0 30px rgba(56, 189, 248, 0.2);
+            background-color: #0f172a;
+        }
+
+        .freezer-light-on {
+            box-shadow: inset 0 0 40px rgba(224, 242, 254, 0.7), 0 0 30px rgba(255, 166, 0, 0.3);
+            background-color: #0f172a;
+        }
+
+        /* Frost and Ice Animation */
+        .frost-pattern {
+            background-image: radial-gradient(rgba(255, 0, 0, 0.15) 1px, transparent 0);
+            background-size: 10px 10px;
+        }
+    </style>
+</head>
+<body class="bg-slate-950 text-slate-100 min-h-screen flex flex-col justify-between selection:bg-cyan-500 selection:text-white">
+
+    <!-- Header Section -->
+    <header class="border-b border-slate-800 bg-slate-900/80 backdrop-blur-md sticky top-0 z-50">
+        <div class="max-w-7xl mx-auto px-4 py-3.5 flex justify-between items-center">
+            <div class="flex items-center space-x-3">
+                <div class="bg-gradient-to-tr from-cyan-500 to-blue-600 p-2.5 rounded-xl shadow-lg shadow-cyan-500/20">
+                    <i class="fa-solid fa-snowflake text-white text-xl"></i>
+                </div>
+                <div>
+                    <h1 class="text-xl font-bold bg-gradient-to-r from-cyan-400 to-blue-400 bg-clip-text text-transparent">
+                        SMART REFRIGERATOR — HAPIS, DIKO & MARSHALL
+                    </h1>
+                    <p class="text-xs text-slate-400">Smart Refrigerator Monitoring System</p>
+                </div>
+            </div>
+
+            <!-- Global Status Indicator Header -->
+            <div class="flex items-center gap-3">
+                <div id="doorWarningBadge" class="hidden items-center space-x-2 px-3 py-1.5 rounded-full bg-rose-500/20 border border-rose-500/40 text-rose-400 text-xs font-semibold animate-bounce">
+                    <i class="fa-solid fa-door-open"></i>
+                    <span>Pintu Terbuka</span>
+                </div>
+                <div id="overallStatusBadge" class="flex items-center space-x-2 px-3.5 py-1.5 rounded-full bg-emerald-500/10 border border-emerald-500/30 text-emerald-400 text-xs font-medium">
+                    <span class="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-pulse"></span>
+                    <span id="overallStatusText">Sistem Optimal</span>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Content -->
+    <main class="max-w-7xl mx-auto px-4 py-8 flex-1 w-full grid grid-cols-1 lg:grid-cols-12 gap-8">
+        
+        <!-- Column 1: 3D Visual Refrigerator Simulation (4 Cols) -->
+        <div class="lg:col-span-5 flex flex-col items-center">
+            <div class="w-full bg-slate-900/60 border border-slate-800 p-5 rounded-2xl shadow-xl flex flex-col items-center">
+                <div class="w-full flex justify-between items-center mb-4">
+                    <h2 class="text-xs font-bold uppercase tracking-wider text-slate-400 flex items-center gap-2">
+                        <i class="fa-solid fa-cube text-cyan-400"></i> Visualisasi Kulkas Pintar
+                    </h2>
+                    <span class="text-[11px] text-slate-500">Klik pintu / tombol toggle</span>
+                </div>
+
+                <!-- 3D Refrigerator Unit Outer Box -->
+                <div class="w-full max-w-xs h-[480px] bg-slate-900 border-4 border-slate-700/80 rounded-3xl p-3 shadow-2xl relative flex flex-col gap-3">
+                    
+                    <!-- Top Compartment: FREEZER -->
+                    <div class="relative h-2/5 w-full fridge-container">
+                        <!-- Interior (Inside Freezer) -->
+                        <div id="freezerInterior" class="absolute inset-0 rounded-xl bg-slate-950 border border-slate-800 p-3 flex flex-col justify-between overflow-hidden transition-all duration-300">
+                            <!-- Cold Frost Effect overlay -->
+                            <div class="absolute inset-0 frost-pattern opacity-40 pointer-events-none"></div>
+                            
+                            <!-- Freezer Shelves Content -->
+                            <div class="relative z-10 flex justify-around items-center pt-2">
+                                <span class="text-2xl filter drop-shadow hover:scale-125 transition" title="Daging Sapi">🥩</span>
+                                <span class="text-2xl filter drop-shadow hover:scale-125 transition" title="Es Krim">🍦</span>
+                                <span class="text-2xl filter drop-shadow hover:scale-125 transition" title="Ikan Fresh">🐟</span>
+                            </div>
+                            <div class="w-full h-1 bg-cyan-500/20 rounded"></div>
+                            <div class="relative z-10 flex justify-around items-center pb-2">
+                                <span class="text-2xl filter drop-shadow hover:scale-125 transition" title="Es Batu">🧊</span>
+                                <span class="text-2xl filter drop-shadow hover:scale-125 transition" title="Nugget">🍗</span>
+                                <span class="text-2xl filter drop-shadow hover:scale-125 transition" title="Frozen Foods">🥦</span>
+                            </div>
+
+                            <!-- Temperature overlay display -->
+                            <div class="relative z-10 text-[10px] text-cyan-300 bg-slate-900/80 px-2 py-0.5 rounded self-center border border-cyan-500/20">
+                                Freezing: <span id="visualFreezerTemp">-18</span>°C
+                            </div>
+                        </div>
+
+                        <!-- 3D Freezer Door Panel -->
+                        <div id="freezerDoor" onclick="toggleDoor('freezer')" class="door-panel absolute inset-0 rounded-xl bg-gradient-to-r from-slate-800 via-slate-700 to-slate-800 border border-slate-600 shadow-xl cursor-pointer flex items-center justify-end pr-3 group z-20">
+                            <div class="w-2.5 h-16 bg-slate-400 rounded-full shadow-inner group-hover:bg-cyan-400 transition-colors"></div>
+                            <div class="absolute left-3 top-3 flex items-center space-x-1">
+                                <i class="fa-solid fa-snowflake text-xs text-cyan-400/70"></i>
+                                <span class="text-[10px] font-bold tracking-widest text-slate-400 uppercase">Freezer</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Bottom Compartment: CHILLER -->
+                    <div class="relative h-3/5 w-full fridge-container">
+                        <!-- Interior (Inside Chiller) -->
+                        <div id="chillerInterior" class="absolute inset-0 rounded-xl bg-slate-950 border border-slate-800 p-3 flex flex-col justify-between overflow-hidden transition-all duration-300">
+                            <!-- baris satu -->
+                            <div class="relative z-10 flex justify-around items-center pt-2">
+                                <span class="text-2xl filter drop-shadow hover:scale-125 transition" title="Susu">🥛</span>
+                                <span class="text-2xl filter drop-shadow hover:scale-125 transition" title="Keju">🧀</span>
+                                <span class="text-2xl filter drop-shadow hover:scale-125 transition" title="Jus Jeruk">🧃</span>
+                            </div>
+                            <div class="w-full h-1 bg-slate-800 rounded"></div>
+                            
+                            <!-- baris dua -->
+                            <div class="relative z-10 flex justify-around items-center">
+                                <span class="text-2xl filter drop-shadow hover:scale-125 transition" title="Buah Apel">🍎</span>
+                                <span class="text-2xl filter drop-shadow hover:scale-125 transition" title="Anggur">🍇</span>
+                                <span class="text-2xl filter drop-shadow hover:scale-125 transition" title="Telur">🥚</span>
+                            </div>
+                            <div class="w-full h-1 bg-slate-800 rounded"></div>
+
+                            <!-- baris tiga -->
+                            <div class="relative z-10 bg-cyan-950/20 border border-cyan-800/30 rounded-lg p-1.5 flex justify-around items-center">
+                                <span class="text-xl filter drop-shadow" title="Wortel">🥕</span>
+                                <span class="text-xl filter drop-shadow" title="Tomat">🍅</span>
+                                <span class="text-xl filter drop-shadow" title="Salad">🥬</span>
+                            </div>
+
+                            <!-- Temperatur display -->
+                            <div class="relative z-10 text-[10px] text-cyan-300 bg-slate-900/80 px-2 py-0.5 rounded self-center border border-cyan-500/20">
+                                Chiller: <span id="visualChillerTemp">3</span>°C
+                            </div>
+                        </div>
+
+                        <!-- 3D Chiller Door Panel -->
+                        <div id="chillerDoor" onclick="toggleDoor('chiller')" class="door-panel absolute inset-0 rounded-xl bg-gradient-to-r from-slate-800 via-slate-700 to-slate-800 border border-slate-600 shadow-xl cursor-pointer flex items-center justify-end pr-3 group z-20">
+                            <div class="w-2.5 h-24 bg-slate-400 rounded-full shadow-inner group-hover:bg-cyan-400 transition-colors"></div>
+                            <div class="absolute left-3 top-3 flex items-center space-x-1">
+                                <i class="fa-solid fa-temperature-arrow-down text-xs text-cyan-400/70"></i>
+                                <span class="text-[10px] font-bold tracking-widest text-slate-400 uppercase">Chiller</span>
+                            </div>
+                        </div>
+                    </div>
+
+                </div>
+
+                <!-- tombol kulkas buat bukain -->
+                <div class="grid grid-cols-2 gap-3 w-full max-w-xs mt-5">
+                    <button onclick="toggleDoor('freezer')" id="btnFreezerDoor" class="py-2 px-3 bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 rounded-xl text-xs font-medium flex items-center justify-center gap-2 transition">
+                        <i class="fa-solid fa-door-closed text-cyan-400"></i> Pintu Freezer
+                    </button>
+                    <button onclick="toggleDoor('chiller')" id="btnChillerDoor" class="py-2 px-3 bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 rounded-xl text-xs font-medium flex items-center justify-center gap-2 transition">
+                        <i class="fa-solid fa-door-closed text-cyan-400"></i> Pintu Chiller
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Column 2 & 3: Controls & Status Analytics (7 Cols) -->
+        <div class="lg:col-span-7 space-y-6">
+            
+            <!-- Smart Preset Modes -->
+            <div class="bg-slate-900/80 border border-slate-800 p-5 rounded-2xl shadow-xl">
+                <h2 class="text-xs font-bold uppercase tracking-wider text-slate-400 mb-3 flex items-center gap-2">
+                    <i class="fa-solid fa-sliders text-cyan-400"></i> Mode Cepat / Presets Kulkas
+                </h2>
+                <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+                    <button onclick="applyPreset('eco')" class="p-3 bg-slate-800/80 hover:bg-slate-700/80 border border-slate-700/60 rounded-xl transition text-left hover:border-cyan-500/50 group">
+                        <div class="text-emerald-400 mb-1 group-hover:scale-110 transition"><i class="fa-solid fa-leaf text-base"></i></div>
+                        <div class="font-semibold text-xs">Hemat Energi</div>
+                        <div class="text-[10px] text-slate-400">Hemat Listrik</div>
+                    </button>
+
+                    <button onclick="applyPreset('optimal')" class="p-3 bg-slate-800/80 hover:bg-slate-700/80 border border-slate-700/60 rounded-xl transition text-left hover:border-cyan-500/50 group">
+                        <div class="text-cyan-400 mb-1 group-hover:scale-110 transition"><i class="fa-solid fa-thumbs-up text-base"></i></div>
+                        <div class="font-semibold text-xs">Standar</div>
+                        <div class="text-[10px] text-slate-400">Ideal Harian</div>
+                    </button>
+
+                    <button onclick="applyPreset('quickFreeze')" class="p-3 bg-slate-800/80 hover:bg-slate-700/80 border border-slate-700/60 rounded-xl transition text-left hover:border-cyan-500/50 group">
+                        <div class="text-blue-400 mb-1 group-hover:scale-110 transition"><i class="fa-solid fa-icicles text-base"></i></div>
+                        <div class="font-semibold text-xs">Quick Freeze</div>
+                        <div class="text-[10px] text-slate-400">Pembekuan Cepat</div>
+                    </button>
+
+                    <button onclick="applyPreset('party')" class="p-3 bg-slate-800/80 hover:bg-slate-700/80 border border-slate-700/60 rounded-xl transition text-left hover:border-cyan-500/50 group">
+                        <div class="text-purple-400 mb-1 group-hover:scale-110 transition"><i class="fa-solid fa-wine-glass text-base"></i></div>
+                        <div class="font-semibold text-xs">Mode Maksimal</div>
+                        <div class="text-[10px] text-slate-400">Dingin Maksimal</div>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Temperature Adjusters -->
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <!-- Chiller Controller -->
+                <div id="chillerCard" class="bg-slate-900/80 border border-slate-800 p-5 rounded-2xl shadow-xl space-y-4">
+                    <div class="flex justify-between items-start">
+                        <div>
+                            <span class="text-[10px] font-bold px-2 py-0.5 rounded bg-cyan-500/10 text-cyan-400 border border-cyan-500/20">Chiller</span>
+                            <h3 class="text-sm font-bold text-slate-200 mt-1">Suhu Ruang Utama</h3>
+                            <p class="text-[11px] text-slate-400">Ideal: 1°C s/d 4°C</p>
+                        </div>
+                        <div id="chillerStatusBadge" class="px-2.5 py-1 rounded-full text-[11px] font-semibold bg-emerald-500/10 text-emerald-400 border border-emerald-500/30">
+                            Optimal
+                        </div>
+                    </div>
+
+                    <div class="flex items-center justify-between bg-slate-950/60 p-3 rounded-xl border border-slate-800">
+                        <span class="text-slate-400 text-xs">Set Suhu:</span>
+                        <div class="text-3xl font-black text-cyan-400"><span id="chillerValue">3</span>°C</div>
+                    </div>
+
+                    <input type="range" id="chillerSlider" min="-2" max="10" step="1" value="3" 
+                        class="w-full h-2 bg-slate-800 rounded-lg appearance-none cursor-pointer accent-cyan-400"
+                        oninput="updateTemperature()">
+
+                    <div class="flex justify-between items-center">
+                        <button onclick="adjustTemp('chiller', -1)" class="px-3 py-1 bg-slate-800 hover:bg-slate-700 text-slate-200 rounded-lg text-xs border border-slate-700">
+                            <i class="fa-solid fa-minus"></i> 1°C
+                        </button>
+                        <span class="text-[10px] text-slate-500">-2°C s/d 10°C</span>
+                        <button onclick="adjustTemp('chiller', 1)" class="px-3 py-1 bg-slate-800 hover:bg-slate-700 text-slate-200 rounded-lg text-xs border border-slate-700">
+                            <i class="fa-solid fa-plus"></i> 1°C
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Freezer Controller -->
+                <div id="freezerCard" class="bg-slate-900/80 border border-slate-800 p-5 rounded-2xl shadow-xl space-y-4">
+                    <div class="flex justify-between items-start">
+                        <div>
+                            <span class="text-[10px] font-bold px-2 py-0.5 rounded bg-blue-500/10 text-blue-400 border border-blue-500/20">Freezer</span>
+                            <h3 class="text-sm font-bold text-slate-200 mt-1">Suhu Pembeku</h3>
+                            <p class="text-[11px] text-slate-400">Ideal: -24°C s/d -15°C</p>
+                        </div>
+                        <div id="freezerStatusBadge" class="px-2.5 py-1 rounded-full text-[11px] font-semibold bg-emerald-500/10 text-emerald-400 border border-emerald-500/30">
+                            Optimal
+                        </div>
+                    </div>
+
+                    <div class="flex items-center justify-between bg-slate-950/60 p-3 rounded-xl border border-slate-800">
+                        <span class="text-slate-400 text-xs">Set Suhu:</span>
+                        <div class="text-3xl font-black text-blue-400"><span id="freezerValue">-18</span>°C</div>
+                    </div>
+
+                    <input type="range" id="freezerSlider" min="-30" max="-5" step="1" value="-18" 
+                        class="w-full h-2 bg-slate-800 rounded-lg appearance-none cursor-pointer accent-blue-400"
+                        oninput="updateTemperature()">
+
+                    <div class="flex justify-between items-center">
+                        <button onclick="adjustTemp('freezer', -1)" class="px-3 py-1 bg-slate-800 hover:bg-slate-700 text-slate-200 rounded-lg text-xs border border-slate-700">
+                            <i class="fa-solid fa-minus"></i> 1°C
+                        </button>
+                        <span class="text-[10px] text-slate-500">-30°C s/d -5°C</span>
+                        <button onclick="adjustTemp('freezer', 1)" class="px-3 py-1 bg-slate-800 hover:bg-slate-700 text-slate-200 rounded-lg text-xs border border-slate-700">
+                            <i class="fa-solid fa-plus"></i> 1°C
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Real-Time Analysis & System Diagnostic Card -->
+            <div class="bg-slate-900/80 border border-slate-800 p-5 rounded-2xl shadow-xl space-y-4">
+                <h3 class="text-xs font-bold uppercase tracking-wider text-slate-400 flex items-center gap-2">
+                    <i class="fa-solid fa-chart-pie text-cyan-400"></i> Diagnostik Sistem Kulkas
+                </h3>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+                    <div class="p-3 rounded-xl bg-slate-950/70 border border-slate-800 flex items-start gap-3">
+                        <div id="chillerIcon" class="mt-0.5 text-emerald-400"><i class="fa-solid fa-circle-check text-base"></i></div>
+                        <div>
+                            <div class="font-semibold text-slate-300">Status Chiller</div>
+                            <div id="chillerDetailText" class="text-slate-400 text-[11px] mt-0.5">Mampu menjaga kesegaran buah & minuman.</div>
+                        </div>
+                    </div>
+
+                    <div class="p-3 rounded-xl bg-slate-950/70 border border-slate-800 flex items-start gap-3">
+                        <div id="freezerIcon" class="mt-0.5 text-emerald-400"><i class="fa-solid fa-circle-check text-base"></i></div>
+                        <div>
+                            <div class="font-semibold text-slate-300">Status Freezer</div>
+                            <div id="freezerDetailText" class="text-slate-400 text-[11px] mt-0.5">Mencegah perkembangbiakan bakteri.</div>
+                        </div>
+                    </div>
+                </div>
+
+                <div id="systemAdviceBox" class="p-3.5 rounded-xl bg-cyan-950/30 border border-cyan-800/40 text-xs text-cyan-200 leading-relaxed">
+                    Sistem beroperasi optimal. Konsumsi daya efisien dan kualitas makanan terlindungi.
+                </div>
+            </div>
+
+        </div>
+    </main>
+
+    <!-- Footer -->
+    <footer class="border-t border-slate-800 bg-slate-950 py-4 mt-6">
+        <div class="max-w-7xl mx-auto px-4 text-center text-xs text-slate-500">
+            Smart Refrigerator Monitoring & Interactive Door Simulation Project &copy; 2026
+        </div>
+    </footer>
+
+    <!-- JavaScript Logic -->
+    <script>
+        // State Pintu Kulkas
+        const doorState = {
+            chiller: false, // false = tertutup, true = terbuka
+            freezer: false
+        };
+
+        // Timer untuk efek pemanasan saat pintu terbuka
+        let doorHeatInterval = null;
+
+        // Interactive Door Toggle Function
+        function toggleDoor(type) {
+            doorState[type] = !doorState[type];
+            
+            const doorEl = document.getElementById(`${type}Door`);
+            const interiorEl = document.getElementById(`${type}Interior`);
+            const btnEl = document.getElementById(`btn${type.charAt(0).toUpperCase() + type.slice(1)}Door`);
+
+            if (doorState[type]) {
+                // Buka Pintu
+                doorEl.classList.add('door-open');
+                interiorEl.classList.add(`${type}-light-on`);
+                btnEl.className = "py-2 px-3 bg-rose-500/20 hover:bg-rose-500/30 text-rose-300 border border-rose-500/40 rounded-xl text-xs font-medium flex items-center justify-center gap-2 transition";
+                btnEl.innerHTML = `<i class="fa-solid fa-door-open text-rose-400"></i> Tutup ${type.charAt(0).toUpperCase() + type.slice(1)}`;
+            } else {
+                // Tutup Pintu
+                doorEl.classList.remove('door-open');
+                interiorEl.classList.remove(`${type}-light-on`);
+                btnEl.className = "py-2 px-3 bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 rounded-xl text-xs font-medium flex items-center justify-center gap-2 transition";
+                btnEl.innerHTML = `<i class="fa-solid fa-door-closed text-cyan-400"></i> Pintu ${type.charAt(0).toUpperCase() + type.slice(1)}`;
+            }
+
+            checkDoorWarning();
+            updateTemperature();
+        }
+
+        // Cek Peringatan Pintu Terbuka
+        function checkDoorWarning() {
+            const warningBadge = document.getElementById('doorWarningBadge');
+            
+            if (doorState.chiller || doorState.freezer) {
+                warningBadge.classList.remove('hidden');
+                warningBadge.classList.add('flex');
+
+                // Mulai pemanasan perlahan jika pintu terbuka dan interval belum berjalan
+                if (!doorHeatInterval) {
+                    doorHeatInterval = setInterval(simulateDoorHeatLeak, 3000); // Kenaikan suhu setiap 3 detik pintu terbuka
+                }
+            } else {
+                warningBadge.classList.remove('flex');
+                warningBadge.classList.add('hidden');
+
+                // Hentikan simulasi pemanasan pintu
+                if (doorHeatInterval) {
+                    clearInterval(doorHeatInterval);
+                    doorHeatInterval = null;
+                }
+            }
+        }
+
+        // Simulasi Kenaikan Suhu akibat Pintu Terbuka
+        function simulateDoorHeatLeak() {
+            if (doorState.chiller) {
+                const slider = document.getElementById('chillerSlider');
+                if (parseInt(slider.value) < parseInt(slider.max)) {
+                    slider.value = parseInt(slider.value) + 1;
+                }
+            }
+            if (doorState.freezer) {
+                const slider = document.getElementById('freezerSlider');
+                if (parseInt(slider.value) < parseInt(slider.max)) {
+                    slider.value = parseInt(slider.value) + 1;
+                }
+            }
+            updateTemperature();
+        }
+
+        // Update Suhu & Status UI Real-Time
+        function updateTemperature() {
+            const chillerTemp = parseInt(document.getElementById('chillerSlider').value);
+            const freezerTemp = parseInt(document.getElementById('freezerSlider').value);
+
+            // Update Angka
+            document.getElementById('chillerValue').innerText = chillerTemp;
+            document.getElementById('freezerValue').innerText = freezerTemp;
+            document.getElementById('visualChillerTemp').innerText = chillerTemp;
+            document.getElementById('visualFreezerTemp').innerText = freezerTemp;
+
+            // Evaluasi Chiller
+            let chillerStatus = "optimal";
+            let chillerMsg = "Suhu ideal untuk menjaga sayur, buah, dan makanan segar.";
+            if (chillerTemp < 1) {
+                chillerStatus = "too_cold";
+                chillerMsg = "Sangat dingin! Berisiko membekukan cairan dan merusak sayuran.";
+            } else if (chillerTemp > 4) {
+                chillerStatus = "too_warm";
+                chillerMsg = "Bahaya! Terlalu hangat, bakteri berisiko berkembang cepat.";
+            }
+
+            // Evaluasi Freezer
+            let freezerStatus = "optimal";
+            let freezerMsg = "Pembekuan sempurna untuk bahan makanan jangka panjang.";
+            if (freezerTemp < -24) {
+                freezerStatus = "too_cold";
+                freezerMsg = "Sangat dingin! Kompresor bekerja keras, pemborosan energi.";
+            } else if (freezerTemp > -15) {
+                freezerStatus = "too_warm";
+                freezerMsg = "Peringatan! Es krim dan bahan beku berisiko mencair.";
+            }
+
+            // Render Card Badges
+            renderStatus('chiller', chillerStatus, chillerMsg);
+            renderStatus('freezer', freezerStatus, freezerMsg);
+
+            // Overall Status Diagnostic Update
+            updateOverallDiagnostics(chillerStatus, freezerStatus);
+        }
+
+        function renderStatus(type, status, msg) {
+            const badge = document.getElementById(`${type}StatusBadge`);
+            const icon = document.getElementById(`${type}Icon`);
+            const detailText = document.getElementById(`${type}DetailText`);
+
+            detailText.innerText = msg;
+
+            if (status === "optimal") {
+                badge.className = "px-2.5 py-1 rounded-full text-[11px] font-semibold bg-emerald-500/10 text-emerald-400 border border-emerald-500/30";
+                badge.innerText = "Optimal";
+                icon.className = "mt-0.5 text-emerald-400";
+                icon.innerHTML = `<i class="fa-solid fa-circle-check text-base"></i>`;
+            } else if (status === "too_cold") {
+                badge.className = "px-2.5 py-1 rounded-full text-[11px] font-semibold bg-cyan-500/10 text-cyan-400 border border-cyan-500/30";
+                badge.innerText = "Terlalu Dingin";
+                icon.className = "mt-0.5 text-cyan-400";
+                icon.innerHTML = `<i class="fa-solid fa-snowflake text-base"></i>`;
+            } else {
+                badge.className = "px-2.5 py-1 rounded-full text-[11px] font-semibold bg-rose-500/10 text-rose-400 border border-rose-500/30";
+                badge.innerText = "Kurang Dingin";
+                icon.className = "mt-0.5 text-rose-400";
+                icon.innerHTML = `<i class="fa-solid fa-triangle-exclamation text-base"></i>`;
+            }
+        }
+
+        function updateOverallDiagnostics(chillerStatus, freezerStatus) {
+            const overallBadge = document.getElementById('overallStatusBadge');
+            const overallText = document.getElementById('overallStatusText');
+            const adviceBox = document.getElementById('systemAdviceBox');
+
+            const isDoorOpen = doorState.chiller || doorState.freezer;
+
+            if (isDoorOpen) {
+                overallBadge.className = "flex items-center space-x-2 px-3.5 py-1.5 rounded-full bg-amber-500/20 border border-amber-500/40 text-amber-300 text-xs font-medium";
+                overallText.innerText = "Pintu Terbuka (Peringatan)";
+                adviceBox.className = "p-3.5 rounded-xl bg-amber-950/30 border border-amber-800/40 text-xs text-amber-200 leading-relaxed";
+            } else if (chillerStatus === "optimal" && freezerStatus === "optimal") {
+                overallBadge.className = "flex items-center space-x-2 px-3.5 py-1.5 rounded-full bg-emerald-500/10 border border-emerald-500/30 text-emerald-400 text-xs font-medium";
+                overallText.innerText = "Sistem Optimal";
+                adviceBox.className = "p-3.5 rounded-xl bg-emerald-950/30 border border-emerald-800/40 text-xs text-emerald-200 leading-relaxed";
+                adviceBox.innerText = "✅ Kulkas beroperasi dalam efisiensi tertinggi. Suhu ruangan terjaga sempurna dan hemat konsumsi listrik.";
+            } else if (chillerStatus === "too_warm" || freezerStatus === "too_warm") {
+                overallBadge.className = "flex items-center space-x-2 px-3.5 py-1.5 rounded-full bg-rose-500/10 border border-rose-500/30 text-rose-400 text-xs font-medium";
+                overallText.innerText = "Performa Menurun!";
+                adviceBox.className = "p-3.5 rounded-xl bg-rose-950/30 border border-rose-800/40 text-xs text-rose-200 leading-relaxed";
+                adviceBox.innerText = "🚨 Suhu terlalu tinggi. Makanan berisiko cepat basi (Danger Zone mikroba). Turunkan suhu slider atau gunakan mode preset cepat.";
+            } else {
+                overallBadge.className = "flex items-center space-x-2 px-3.5 py-1.5 rounded-full bg-cyan-500/10 border border-cyan-500/30 text-cyan-400 text-xs font-medium";
+                overallText.innerText = "Pendinginan Ekstrem";
+                adviceBox.className = "p-3.5 rounded-xl bg-cyan-950/30 border border-cyan-800/40 text-xs text-cyan-200 leading-relaxed";
+                adviceBox.innerText = "❄️ Kompresor bekerja ekstra keras. Suhu sangat rendah dapat membekukan bahan mentah yang tidak perlu dibekukan.";
+            }
+        }
+
+        function adjustTemp(type, step) {
+            const slider = document.getElementById(`${type}Slider`);
+            let val = parseInt(slider.value) + step;
+            if (val >= parseInt(slider.min) && val <= parseInt(slider.max)) {
+                slider.value = val;
+                updateTemperature();
+            }
+        }
+
+        function applyPreset(mode) {
+            const chillerSlider = document.getElementById('chillerSlider');
+            const freezerSlider = document.getElementById('freezerSlider');
+
+            switch(mode) {
+                case 'eco':
+                    chillerSlider.value = 4;
+                    freezerSlider.value = -15;
+                    break;
+                case 'optimal':
+                    chillerSlider.value = 3;
+                    freezerSlider.value = -18;
+                    break;
+                case 'quickFreeze':
+                    chillerSlider.value = 2;
+                    freezerSlider.value = -24;
+                    break;
+                case 'party':
+                    chillerSlider.value = 1;
+                    freezerSlider.value = -20;
+                    break;
+            }
+            updateTemperature();
+        }
+
+        document.addEventListener('DOMContentLoaded', function () {
+            updateTemperature();
+        });
+    </script>
+</body>
+</html>
